@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173b62">
+<title>My Attendance</title>
+<style>
+:root{--navy:#173b62;--blue:#2563a6;--bg:#f4f7fb;--line:#dce4ee;--ink:#172536;--muted:#64748b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,"Noto Sans Devanagari",sans-serif;color:var(--ink)}
+header{background:linear-gradient(135deg,#173b62,#2869a8);color:#fff;padding:20px 16px}
+header h1{font-size:23px;margin:0}header p{margin:4px 0 0;color:#dbeafe;font-size:13px}
+main{max-width:650px;margin:auto;padding:13px}
+.card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px #16395b0a}
+.monthbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.monthbar h2{font-size:18px;margin:0;text-align:center;flex:1}
+button{font:inherit;border:0;border-radius:9px;padding:9px 12px;font-weight:650;cursor:pointer}
+.nav{background:#edf3fa;color:var(--navy);font-size:18px}
+.todaybtn{background:#edf3fa;color:var(--navy);font-size:12px}
+.weekdays,.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.weekdays{margin:14px 0 6px}.weekdays div{text-align:center;color:var(--muted);font-size:11px;font-weight:700;padding:4px 0}
+.day{min-height:48px;background:#f8fafc;border:1px solid #e5eaf1;color:var(--ink);padding:5px 2px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.day:disabled{visibility:hidden}.day .num{font-size:14px}.day .mark{font-size:9px;font-weight:750}
+.day.present{background:#dcfce7;border-color:#86d6a2}.day.ot{box-shadow:inset 0 -4px #3b82f6}.day.leave{background:#fee2e2;border-color:#fca5a5}.day.off{background:#dbeafe;border-color:#93c5fd}.day.holiday{background:#fef3c7;border-color:#fcd34d}.day.absent{background:#f1e7ff;border-color:#c4a7f4}
+.day.selected{outline:2px solid var(--navy);outline-offset:1px}
+.legend{display:flex;flex-wrap:wrap;gap:9px;font-size:11px;color:#475569;margin-top:12px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#f1f5f9;border-radius:10px;padding:10px}.stat small{display:block;color:var(--muted);font-size:11px}.stat b{font-size:19px}
+label{display:block;font-size:12px;font-weight:700;color:#475569;margin:10px 0 5px}
+input,select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;background:white}
+.primary{background:var(--blue);color:white;width:100%;margin-top:12px}
+.secondary{background:#edf3fa;color:var(--navy)}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.note{font-size:11px;color:var(--muted);line-height:1.5}
+.history{font-size:13px}.historyrow{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:9px 0;gap:8px}
+@media(max-width:380px){.day{min-height:42px}.summary{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>📅 My Attendance</h1><p>अपनी Duty, OT और छुट्टी का आसान हिसाब</p></header>
+<main>
+<section class="card">
+ <div class="monthbar"><button class="nav" id="prev" aria-label="पिछला महीना">‹</button><h2 id="monthTitle"></h2><button class="nav" id="next" aria-label="अगला महीना">›</button></div>
+ <div style="text-align:center;margin-top:8px"><button class="todaybtn" id="today">आज पर जाएँ</button></div>
+ <div class="weekdays"><div>रवि</div><div>सोम</div><div>मंगल</div><div>बुध</div><div>गुरु</div><div>शुक्र</div><div>शनि</div></div>
+ <div class="calendar" id="calendar"></div>
+ <div class="legend">
+  <span><i class="dot" style="background:#86d6a2"></i>Duty</span>
+  <span><i class="dot" style="background:#3b82f6"></i>OT</span>
+  <span><i class="dot" style="background:#fca5a5"></i>छुट्टी</span>
+  <span><i class="dot" style="background:#93c5fd"></i>Sunday Off</span>
+  <span><i class="dot" style="background:#fcd34d"></i>Holiday</span>
+  <span><i class="dot" style="background:#c4a7f4"></i>Absent</span>
+ </div>
+</section>
+<section class="card">
+ <h3 style="margin:0 0 10px">इस महीने का हिसाब</h3>
+ <div class="summary">
+  <div class="stat"><small>Duty दिन</small><b id="sumDuty">0</b></div>
+  <div class="stat"><small>OT घंटे</small><b id="sumOT">0</b></div>
+  <div class="stat"><small>छुट्टी</small><b id="sumLeave">0</b></div>
+  <div class="stat"><small>Sunday Off</small><b id="sumOff">0</b></div>
+  <div class="stat"><small>Holiday</small><b id="sumHoliday">0</b></div>
+  <div class="stat"><small>Absent</small><b id="sumAbsent">0</b></div>
+ </div>
+</section>
+<section class="card">
+ <h3 style="margin:0">तारीख का रिकॉर्ड</h3>
+ <div class="note" id="selectedDateText">कैलेंडर में किसी तारीख पर टैप करके रिकॉर्ड जोड़ें।</div>
+ <div class="formgrid">
+  <div><label for="status">आज की स्थिति</label><select id="status"><option value="Duty">Duty की</option><option value="Leave">छुट्टी</option><option value="Sunday Off">Sunday Off</option><option value="Holiday">Holiday</option><option value="Absent">Absent</option></select></div>
+  <div><label for="ot">OT घंटे</label><input id="ot" type="number" min="0" max="24" step="0.5" value="0"></div>
+ </div>
+ <label for="note">नोट (वैकल्पिक)</label><input id="note" placeholder="जैसे: सुबह की शिफ्ट">
+ <button class="primary" id="save">इस तारीख का रिकॉर्ड सेव करें</button>
+ <p class="note">एक तारीख पर एक ही रिकॉर्ड रहेगा। दोबारा सेव करने पर पुराना रिकॉर्ड बदल जाएगा। OT केवल Duty वाले दिन में दर्ज होगा।</p>
+</section>
+<section class="card">
+ <h3 style="margin:0 0 8px">इस महीने की एंट्री</h3>
+ <div id="history" class="history"></div>
+</section>
+<section class="card">
+ <button class="secondary" id="backup" style="width:100%">डेटा बैकअप डाउनलोड करें</button>
+ <p class="note">रिकॉर्ड इसी मोबाइल/ब्राउज़र में सेव होता है। मोबाइल बदलने या ब्राउज़र डेटा साफ करने से पहले बैकअप डाउनलोड कर लें।</p>
+</section>
+</main>
+<script>
+const KEY='myAttendance_simple_v1';
+let records=JSON.parse(localStorage.getItem(KEY)||'{}');
+let shown=new Date(), selected=new Date();
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const labels={Duty:'Duty',Leave:'छुट्टी','Sunday Off':'Off',Holiday:'Holiday',Absent:'Absent'};
+function monthKey(k){return k.slice(0,7)}
+function saveData(){localStorage.setItem(KEY,JSON.stringify(records))}
+function draw(){
+ $('monthTitle').textContent=shown.toLocaleDateString('hi-IN',{month:'long',year:'numeric'});
+ const y=shown.getFullYear(),m=shown.getMonth(),first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();
+ let html='';for(let i=0;i<first;i++)html+='<button class="day" disabled></button>';
+ for(let n=1;n<=days;n++){const d=new Date(y,m,n),k=key(d),r=records[k],isSel=k===key(selected);let cls='day'+(r?' '+(r.status==='Duty'?'present':r.status==='Leave'?'leave':r.status==='Sunday Off'?'off':r.status==='Holiday'?'holiday':'absent'):'')+(r&&Number(r.ot)>0?' ot':'')+(isSel?' selected':'');
+ let mark=r?(r.status==='Duty'?(Number(r.ot)>0?'Duty + OT':'Duty'):labels[r.status]):'';
+ html+=`<button class="${cls}" data-date="${k}"><span class="num">${n}</span><span class="mark">${mark}</span></button>`}
+ $('calendar').innerHTML=html;
+ document.querySelectorAll('[data-date]').forEach(b=>b.addEventListener('click',()=>selectDate(b.dataset.date)));
+ updateSummary();updateForm();
+}
+function selectDate(k){const [y,m,d]=k.split('-').map(Number);selected=new Date(y,m-1,d);draw()}
+function updateForm(){
+ const k=key(selected),r=records[k];
+ $('selectedDateText').textContent='चुनी हुई तारीख: '+selected.toLocaleDateString('hi-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ $('status').value=r?.status||'Duty';$('ot').value=r?.ot||0;$('note').value=r?.note||'';
+}
+function updateSummary(){
+ const prefix=`${shown.getFullYear()}-${pad(shown.getMonth()+1)}`;
+ const list=Object.entries(records).filter(([k])=>k.startsWith(prefix)).map(x=>x[1]);
+ const count=s=>list.filter(r=>r.status===s).length;
+ $('sumDuty').textContent=count('Duty');$('sumOT').textContent=list.reduce((a,r)=>a+Number(r.ot||0),0);
+ $('sumLeave').textContent=count('Leave');$('sumOff').textContent=count('Sunday Off');$('sumHoliday').textContent=count('Holiday');$('sumAbsent').textContent=count('Absent');
+ const entries=Object.entries(records).filter(([k])=>k.startsWith(prefix)).sort((a,b)=>b[0].localeCompare(a[0]));
+ $('history').innerHTML=entries.length?entries.map(([k,r])=>`<div class="historyrow"><span>${new Date(k+'T12:00:00').toLocaleDateString('hi-IN',{day:'numeric',month:'short'})} — ${labels[r.status]}</span><b>${Number(r.ot||0)>0?Number(r.ot)+'h OT':''}</b></div>`).join(''):'<div class="note">इस महीने अभी कोई रिकॉर्ड नहीं है।</div>';
+}
+$('prev').onclick=()=>{shown=new Date(shown.getFullYear(),shown.getMonth()-1,1);draw()};
+$('next').onclick=()=>{shown=new Date(shown.getFullYear(),shown.getMonth()+1,1);draw()};
+$('today').onclick=()=>{shown=new Date();selected=new Date();draw()};
+$('save').onclick=()=>{
+ const status=$('status').value,ot=Number($('ot').value||0);
+ if(ot<0||ot>24){alert('OT घंटे 0 से 24 के बीच रखें।');return}
+ if(status!=='Duty'&&ot>0){alert('OT दर्ज करने के लिए स्थिति Duty चुनें।');return}
+ records[key(selected)]={status,ot,note:$('note').value.trim()};saveData();draw();alert('रिकॉर्ड सेव हो गया।');
+};
+$('backup').onclick=()=>{
+ const blob=new Blob([JSON.stringify(records,null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='my-attendance-backup.json';a.click();URL.revokeObjectURL(url);
+};
+draw();
+</script>
+</body></html>
